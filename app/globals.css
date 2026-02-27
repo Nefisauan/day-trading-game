@@ -3,6 +3,10 @@
 :root {
   --background: #0a0a0a;
   --foreground: #f3f4f6;
+  --green: #00ff88;
+  --red: #ff3366;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
 }
 
 @theme inline {
@@ -18,10 +22,99 @@ body {
 }
 
 /* Scrollbar */
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-track { background: #111; }
-::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
-::-webkit-scrollbar-thumb:hover { background: #555; }
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #0d0d0d; }
+::-webkit-scrollbar-thumb { background: #222; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #333; }
 
 /* Selection */
 ::selection { background: #00ff8833; color: #00ff88; }
+
+/* Glow utilities */
+.glow-green { box-shadow: 0 0 20px rgba(0,255,136,0.15), 0 0 40px rgba(0,255,136,0.05); }
+.glow-red   { box-shadow: 0 0 20px rgba(255,51,102,0.15), 0 0 40px rgba(255,51,102,0.05); }
+.glow-amber { box-shadow: 0 0 20px rgba(245,158,11,0.15), 0 0 40px rgba(245,158,11,0.05); }
+
+/* Text glow */
+.text-glow-green { text-shadow: 0 0 20px rgba(0,255,136,0.5); }
+.text-glow-red   { text-shadow: 0 0 20px rgba(255,51,102,0.5); }
+.text-glow-amber { text-shadow: 0 0 20px rgba(245,158,11,0.4); }
+
+/* Scanline overlay for terminal feel */
+.scanlines::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Ticker animation */
+@keyframes ticker {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-ticker { animation: ticker 40s linear infinite; }
+
+/* Shake animation for wrong answers */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-6px); }
+  20%, 40%, 60%, 80% { transform: translateX(6px); }
+}
+.shake { animation: shake 0.4s ease; }
+
+/* XP pop animation */
+@keyframes xp-pop {
+  0%   { opacity: 0; transform: translateY(0) scale(0.8); }
+  40%  { opacity: 1; transform: translateY(-20px) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-50px) scale(0.9); }
+}
+.xp-pop { animation: xp-pop 1.2s ease forwards; }
+
+/* Pulse ring */
+@keyframes pulse-ring {
+  0%   { transform: scale(1); opacity: 0.6; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.pulse-ring { animation: pulse-ring 1s ease-out infinite; }
+
+/* Gradient borders */
+.border-gradient-green {
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  position: relative;
+}
+.border-gradient-green::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #00ff8840, #00ff8810);
+  z-index: -1;
+}
+
+/* Card hover glow */
+.card-hover:hover {
+  box-shadow: 0 0 0 1px rgba(0,255,136,0.1), 0 4px 24px rgba(0,255,136,0.05);
+}
+
+/* Neon text effect */
+.neon-green {
+  color: #00ff88;
+  text-shadow: 0 0 7px #00ff88, 0 0 14px rgba(0,255,136,0.4);
+}
+
+/* Countdown urgency pulse */
+@keyframes urgency {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+.urgency-pulse { animation: urgency 0.5s ease infinite; }

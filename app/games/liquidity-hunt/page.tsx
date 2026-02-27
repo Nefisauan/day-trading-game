@@ -18,6 +18,8 @@ interface LiqScenario {
   type: 'BSL' | 'SSL' | 'both';
   difficulty: 'easy' | 'medium' | 'hard';
   chartDescription: string;
+  whatToLookFor?: string[];
+  proTip?: string;
 }
 
 const SCENARIOS: LiqScenario[] = [
@@ -36,6 +38,8 @@ const SCENARIOS: LiqScenario[] = [
     explanation: 'BSL sits ABOVE the most recent swing high (18,050). Retail breakout traders place buy-stop orders above swing highs. Momentum traders enter on the break of the high. All these orders are the "liquidity" sitting above. Smart money will sweep this BSL pool before any potential reversal.',
     type: 'BSL',
     difficulty: 'easy',
+    whatToLookFor: ['Swing highs = BSL magnets above', 'The most recent HH has the freshest stop cluster', 'Equal highs = even larger BSL pool'],
+    proTip: 'Every swing high on the chart is a potential BSL target. The more "obvious" and respected the high, the more stops are clustered above it.',
   },
   {
     id: 'lq2',
@@ -243,6 +247,9 @@ export default function LiquidityHuntPage() {
           xpGained={xpGained}
           streak={streak}
           explanation={scenario.explanation}
+          concept={`${scenario.type} Liquidity`}
+          whatToLookFor={scenario.whatToLookFor}
+          proTip={scenario.proTip}
           onNext={handleNext}
         />
       )}

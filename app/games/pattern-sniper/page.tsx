@@ -4,8 +4,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import dynamic from 'next/dynamic';
 import GameHeader from '@/components/GameHeader';
-import ResultOverlay from '@/components/ResultOverlay';
-import ExplainerPanel from '@/components/ExplainerPanel';
 import { CANDLE_PATTERNS } from '@/data/patterns';
 import { generateOHLC, injectPattern } from '@/lib/chart-generator';
 import { getStats, updateStreak, addXP, updateGameScore } from '@/lib/storage';
@@ -19,9 +17,11 @@ function shuffle<T>(arr: T[]): T[] {
 
 function getOptions(correctPattern: typeof CANDLE_PATTERNS[0]): typeof CANDLE_PATTERNS {
   const others = CANDLE_PATTERNS.filter(p => p.id !== correctPattern.id);
-  const shuffled = shuffle(others).slice(0, 3);
-  return shuffle([correctPattern, ...shuffled]);
+  return shuffle([correctPattern, ...shuffle(others).slice(0, 3)]);
 }
+
+const STRENGTH_COLORS = { strong: 'text-green-400', moderate: 'text-amber-400', weak: 'text-gray-500' };
+const DIR_ICON = { bullish: '📈', bearish: '📉', neutral: '↔️' };
 
 export default function PatternSniperPage() {
   const [round, setRound] = useState(0);
@@ -29,12 +29,13 @@ export default function PatternSniperPage() {
   const [score, setScore] = useState(0);
   const [streak, setStreak] = useState(0);
   const [xpGained, setXpGained] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(8);
+  const [timeLeft, setTimeLeft] = useState(10);
   const [timerActive, setTimerActive] = useState(true);
   const [done, setDone] = useState(false);
   const [options, setOptions] = useState<typeof CANDLE_PATTERNS>([]);
   const [correctPattern, setCorrectPattern] = useState(CANDLE_PATTERNS[0]);
   const [seed, setSeed] = useState(1);
+  const [showDetail, setShowDetail] = useState(false);
 
   const TOTAL_ROUNDS = 8;
 
@@ -45,20 +46,16 @@ export default function PatternSniperPage() {
     setSeed(r * 137 + 42);
     setSelected(null);
     setXpGained(0);
-    setTimeLeft(8);
+    setTimeLeft(10);
     setTimerActive(true);
+    setShowDetail(false);
   }, []);
 
-  useEffect(() => {
-    setupRound(round);
-  }, [round, setupRound]);
+  useEffect(() => { setupRound(round); }, [round, setupRound]);
 
   useEffect(() => {
     if (!timerActive || selected !== null) return;
-    if (timeLeft <= 0) {
-      handleAnswer('__timeout__');
-      return;
-    }
+    if (timeLeft <= 0) { handleAnswer('__timeout__'); return; }
     const t = setTimeout(() => setTimeLeft(p => p - 1), 1000);
     return () => clearTimeout(t);
   }, [timeLeft, timerActive, selected]);
@@ -67,43 +64,41 @@ export default function PatternSniperPage() {
     if (selected !== null) return;
     setTimerActive(false);
     setSelected(id);
-
     const correct = id === correctPattern.id;
-    const s = getStats();
     const newStats = updateStreak(correct);
     setStreak(newStats.streak);
-
     if (correct) {
-      const bonus = timeLeft > 5 ? 5 : timeLeft > 3 ? 2 : 0;
-      const xp = calculateXP('easy', true, newStats.streak - 1) + bonus;
+      const speedBonus = timeLeft >= 7 ? 8 : timeLeft >= 4 ? 4 : 0;
+      const xp = calculateXP('easy', true, newStats.streak - 1) + speedBonus;
       addXP(xp);
       setXpGained(xp);
       setScore(prev => prev + xp);
     }
+    setShowDetail(true);
   }
 
   function handleNext() {
-    if (round + 1 >= TOTAL_ROUNDS) {
-      updateGameScore('pattern-sniper', score);
-      setDone(true);
-    } else {
-      setRound(prev => prev + 1);
-    }
+    if (round + 1 >= TOTAL_ROUNDS) { updateGameScore('pattern-sniper', score); setDone(true); }
+    else setRound(prev => prev + 1);
   }
 
-  const baseData = generateOHLC(seed, 8, correctPattern.direction === 'bullish' ? 4950 : 5000, 12, correctPattern.direction === 'bullish' ? -0.3 : 0.3);
+  const baseData = generateOHLC(seed, 8, correctPattern.direction === 'bullish' ? 4950 : 5000, 12,
+    correctPattern.direction === 'bullish' ? -0.3 : 0.3);
   const chartData = injectPattern(baseData, correctPattern.patternType);
+  const isCorrect = selected === correctPattern.id;
+  const timedOut = selected === '__timeout__';
 
   if (done) {
     return (
       <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center p-4">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-md">
+        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="text-center max-w-sm w-full">
           <div className="text-6xl mb-4">🎯</div>
-          <h2 className="text-3xl font-black text-white mb-2">Pattern Sniper Complete!</h2>
-          <div className="text-5xl font-black text-[#00ff88] font-mono mb-8">{score} XP</div>
+          <h2 className="text-2xl font-black text-white mb-1">Pattern Sniper Done</h2>
+          <div className="text-6xl font-black text-[#00ff88] font-mono text-glow-green my-6">{score}</div>
+          <div className="text-gray-600 text-sm mb-8">XP earned</div>
           <div className="flex gap-3 justify-center">
             <button onClick={() => { setRound(0); setScore(0); setDone(false); }} className="px-6 py-3 bg-[#00ff88] text-black font-bold rounded-xl hover:bg-[#00e87a] transition-colors">Play Again</button>
-            <a href="/" className="px-6 py-3 bg-gray-800 text-white font-bold rounded-xl hover:bg-gray-700 transition-colors">← Home</a>
+            <a href="/" className="px-6 py-3 bg-[#111] border border-gray-800 text-white font-bold rounded-xl hover:bg-[#161616] transition-colors">← Home</a>
           </div>
         </motion.div>
       </div>
@@ -111,90 +106,137 @@ export default function PatternSniperPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] p-4 max-w-3xl mx-auto">
-      <GameHeader title="Pattern Sniper" description="Name the candlestick pattern — fast!" icon="🎯" score={score} />
+    <div className="min-h-screen bg-[#0a0a0a] p-4 max-w-xl mx-auto">
+      <GameHeader title="Pattern Sniper" description="Name the candlestick pattern before time runs out" icon="🎯" score={score} />
 
       {/* Progress */}
-      <div className="flex items-center gap-2 mb-4">
+      <div className="flex gap-1.5 mb-4">
         {Array.from({ length: TOTAL_ROUNDS }).map((_, i) => (
-          <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < round ? 'bg-[#00ff88]' : i === round ? 'bg-[#00ff88]/50' : 'bg-gray-800'}`} />
+          <div key={i} className={`h-1.5 flex-1 rounded-full transition-all ${i < round ? 'bg-[#00ff88]' : i === round ? 'bg-[#00ff88]/40' : 'bg-gray-800'}`} />
         ))}
       </div>
 
       {/* Timer */}
       <div className="flex items-center justify-between mb-4">
-        <span className="text-sm text-gray-500">Round {round + 1} / {TOTAL_ROUNDS}</span>
-        <div className={`font-mono font-bold text-lg transition-colors ${timeLeft <= 3 ? 'text-red-400' : timeLeft <= 5 ? 'text-amber-400' : 'text-[#00ff88]'}`}>
-          {timerActive && selected === null ? `${timeLeft}s` : '—'}
+        <span className="text-xs text-gray-600">Round {round + 1} / {TOTAL_ROUNDS}</span>
+        <div className="flex items-center gap-2">
+          {timerActive && selected === null && (
+            <div className={`font-mono font-black text-xl ${timeLeft <= 3 ? 'text-red-400 urgency-pulse' : timeLeft <= 6 ? 'text-amber-400' : 'text-[#00ff88]'}`}>
+              {timeLeft}s
+            </div>
+          )}
+          {streak >= 3 && <span className="text-amber-400 text-xs font-mono">🔥 {streak}x</span>}
         </div>
       </div>
 
-      {/* Chart - show only last few candles for pattern identification */}
-      <div className="mb-5">
-        <CandlestickChart
-          data={chartData.slice(-6)}
-          height={280}
+      {/* Timer bar */}
+      <div className="h-1 bg-gray-900 rounded-full mb-5 overflow-hidden">
+        <motion.div
+          className={`h-full rounded-full ${timeLeft <= 3 ? 'bg-red-500' : timeLeft <= 6 ? 'bg-amber-500' : 'bg-[#00ff88]'}`}
+          style={{ width: `${(timeLeft / 10) * 100}%` }}
+          transition={{ duration: 0.3 }}
         />
       </div>
 
-      <p className="text-center text-gray-400 text-sm mb-4">
-        What candlestick pattern is shown?
+      {/* Chart */}
+      <div className="mb-5">
+        <CandlestickChart data={chartData.slice(-7)} height={260} />
+      </div>
+
+      {/* Question */}
+      <p className="text-center text-gray-400 text-sm mb-4 font-medium">
+        Identify the candlestick pattern:
       </p>
 
       {/* Options */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
+      <div className="grid grid-cols-2 gap-2.5 mb-4">
         {options.map(opt => {
-          const isSelected = selected === opt.id;
-          const isCorrect = selected !== null && opt.id === correctPattern.id;
-          const isWrong = isSelected && opt.id !== correctPattern.id;
-
+          const isSelectedOpt = selected === opt.id;
+          const isCorrectOpt = selected !== null && opt.id === correctPattern.id;
+          const isWrongOpt = isSelectedOpt && opt.id !== correctPattern.id;
           return (
             <motion.button
               key={opt.id}
               whileHover={selected === null ? { scale: 1.02 } : {}}
               whileTap={selected === null ? { scale: 0.97 } : {}}
               onClick={() => selected === null && handleAnswer(opt.id)}
-              className={`py-3 px-4 rounded-xl border font-semibold text-sm transition-all text-left ${
-                isCorrect
-                  ? 'bg-green-950/60 border-green-500/60 text-green-400'
-                  : isWrong
-                  ? 'bg-red-950/60 border-red-500/60 text-red-400'
-                  : selected !== null
-                  ? 'bg-gray-900/40 border-gray-800 text-gray-600'
-                  : 'bg-gray-900 border-gray-700 text-white hover:border-gray-500'
+              className={`py-3 px-3 rounded-xl border text-sm font-semibold transition-all text-left ${
+                isCorrectOpt ? 'bg-green-950/60 border-green-500/50 text-green-300 glow-green' :
+                isWrongOpt  ? 'bg-red-950/60 border-red-500/50 text-red-300' :
+                selected !== null ? 'bg-[#0d0d0d] border-gray-800 text-gray-600' :
+                'bg-[#111] border-gray-800 text-white hover:border-gray-600'
               }`}
             >
-              <div className="flex items-center gap-2">
-                <span>{opt.direction === 'bullish' ? '📈' : opt.direction === 'bearish' ? '📉' : '↔️'}</span>
-                <span>{opt.name}</span>
-                {isCorrect && <span className="ml-auto">✅</span>}
-                {isWrong && <span className="ml-auto">❌</span>}
+              <div className="flex items-center gap-1.5">
+                <span className="text-base">{DIR_ICON[opt.direction]}</span>
+                <span className="text-xs">{opt.name}</span>
+                {isCorrectOpt && <span className="ml-auto">✓</span>}
+                {isWrongOpt && <span className="ml-auto">✗</span>}
               </div>
             </motion.button>
           );
         })}
       </div>
 
-      {selected !== null && (
-        <>
-          <ResultOverlay
-            show={true}
-            correct={selected === correctPattern.id}
-            xpGained={xpGained}
-            streak={streak}
-            explanation={`${correctPattern.name}: ${correctPattern.description}`}
-            onNext={handleNext}
-          />
-          {selected === correctPattern.id && (
-            <ExplainerPanel
-              className="mt-3"
-              title="How to Trade This"
-              content={correctPattern.howToTrade}
-              tip={`Strength: ${correctPattern.strength.toUpperCase()} — ${correctPattern.strength === 'strong' ? 'High conviction with confluence' : correctPattern.strength === 'moderate' ? 'Use with context' : 'Confirmation required'}`}
-            />
-          )}
-        </>
+      {/* Timeout notice */}
+      {timedOut && (
+        <div className="bg-amber-950/40 border border-amber-500/20 rounded-xl px-4 py-2 mb-3 text-xs text-amber-400 text-center">
+          ⏱ Time&apos;s up! Pattern was: <span className="font-bold">{correctPattern.name}</span>
+        </div>
       )}
+
+      {/* XP gained */}
+      {xpGained > 0 && (
+        <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} className="text-center text-[#00ff88] font-mono font-bold text-sm mb-3">
+          +{xpGained} XP {timeLeft >= 7 ? '⚡ Speed bonus!' : ''}
+        </motion.div>
+      )}
+
+      {/* Detailed feedback panel */}
+      <AnimatePresence>
+        {showDetail && (
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl overflow-hidden border border-gray-800">
+            {/* Header */}
+            <div className={`px-4 py-3 flex items-center gap-3 ${isCorrect ? 'bg-green-950/50' : 'bg-red-950/40'}`}>
+              <span className="text-2xl">{isCorrect ? '✅' : '❌'}</span>
+              <div>
+                <div className={`font-black ${isCorrect ? 'text-green-400' : 'text-red-400'}`}>{isCorrect ? 'Correct!' : 'Wrong'}</div>
+                <div className="text-xs text-gray-400">Pattern: <span className="font-bold text-white">{correctPattern.name}</span></div>
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                <span className={`text-xs border px-2 py-0.5 rounded-full font-bold ${
+                  correctPattern.direction === 'bullish' ? 'text-green-400 border-green-400/30' :
+                  correctPattern.direction === 'bearish' ? 'text-red-400 border-red-400/30' :
+                  'text-gray-400 border-gray-600'
+                }`}>
+                  {correctPattern.direction}
+                </span>
+                <span className={`text-xs font-bold ${STRENGTH_COLORS[correctPattern.strength]}`}>
+                  {correctPattern.strength.toUpperCase()}
+                </span>
+              </div>
+            </div>
+
+            {/* Description */}
+            <div className="px-4 py-3 bg-[#0d0d0d] border-t border-gray-800">
+              <div className="text-xs font-bold text-gray-500 mb-2 uppercase tracking-wider">What is it?</div>
+              <p className="text-gray-300 text-sm leading-relaxed">{correctPattern.description}</p>
+            </div>
+
+            {/* How to trade */}
+            <div className="px-4 py-3 bg-[#080808] border-t border-gray-800">
+              <div className="text-xs font-bold text-amber-400 mb-2 uppercase tracking-wider">📋 How to trade it</div>
+              <p className="text-gray-300 text-sm leading-relaxed">{correctPattern.howToTrade}</p>
+            </div>
+
+            <div className="px-4 py-3 bg-[#0a0a0a] border-t border-gray-800">
+              <button onClick={handleNext} className={`w-full py-2.5 rounded-xl font-bold text-sm transition-colors ${isCorrect ? 'bg-[#00ff88] text-black hover:bg-[#00e87a]' : 'bg-[#151515] border border-gray-700 text-white hover:bg-[#1e1e1e]'}`}>
+                {round + 1 < TOTAL_ROUNDS ? 'Next Pattern →' : 'See Results'}
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

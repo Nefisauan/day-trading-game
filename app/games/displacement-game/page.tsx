@@ -223,6 +223,22 @@ export default function DisplacementGamePage() {
           xpGained={xpGained}
           streak={streak}
           explanation={scenario.explanation}
+          concept={`Stage ${scenario.stage}: ${scenario.stage === 1 ? 'Displacement' : 'FVG Fill'}`}
+          whatToLookFor={scenario.stage === 1 ? [
+            '3 consecutive large candles closing near their highs/lows = displacement',
+            'Each candle should show directional conviction — small wicks, big bodies',
+            'Volume typically spikes during displacement',
+            'A FVG is almost always left behind — mark it immediately',
+          ] : [
+            'Price retraces into the FVG created by the displacement',
+            'Watch for a rejection candle inside the FVG (pin bar, engulfing)',
+            'Best entry: 50% of the FVG (Consequent Encroachment)',
+            'Stop: just outside the far edge of the FVG',
+          ]}
+          proTip={scenario.stage === 1
+            ? 'When you spot displacement, immediately draw a box from C1 high to C3 low (bullish). That box is your FVG entry zone.'
+            : 'The FVG fill trade has the best R:R in ICT — tight stop inside the zone, large target at the prior high/low.'
+          }
           onNext={handleNext}
         />
       )}

@@ -243,6 +243,12 @@ export default function OrderBlockAcademyPage() {
           xpGained={xpGained}
           streak={streak}
           explanation={scenario.explanation}
+          concept={`${scenario.obType === 'bullish' ? '📈 Bullish' : '📉 Bearish'} Order Block`}
+          proTip={
+            scenario.obType === 'bullish'
+              ? 'Mark your OB with a box from the candle\'s low to high. Enter on retrace into the box. Stop below the box low.'
+              : 'Mark your OB from the candle\'s low to high. Enter short on retrace into the box. Stop above the box high.'
+          }
           onNext={handleNext}
         />
       )}

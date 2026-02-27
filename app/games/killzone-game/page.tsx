@@ -133,9 +133,12 @@ export default function KillzoneGamePage() {
             xpGained={xpGained}
             streak={streak}
             explanation={q.explanation}
+            concept="ICT Session Killzones"
+            whatToLookFor={q.characteristics}
+            proTip="Mark the London open (2 AM EST) and NY open (9:30 AM EST) on your chart every day. The highest probability setups of the day form in these two windows."
             onNext={handleNext}
           />
-          {selected === q.correct && (
+          {false && (
             <div className="mt-3 bg-[#111] border border-gray-800 rounded-xl p-4">
               <div className="text-xs text-gray-500 mb-2 font-semibold">KEY CHARACTERISTICS</div>
               {q.characteristics.map((c, i) => (

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import GameHeader from '@/components/GameHeader';
-import ExplainerPanel from '@/components/ExplainerPanel';
+import ResultOverlay from '@/components/ResultOverlay';
 import { updateStreak, addXP, updateGameScore } from '@/lib/storage';
 import { calculateXP } from '@/lib/scoring';
 
@@ -197,31 +197,26 @@ export default function TheTrapPage() {
       <AnimatePresence>
         {answer !== null && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-            <div className={`rounded-xl border p-5 mb-4 ${correct ? 'bg-green-950/40 border-green-500/30' : 'bg-red-950/40 border-red-500/30'}`}>
-              <div className="flex items-center gap-3 mb-3">
-                <span className="text-3xl">{correct ? '✅' : '🪤'}</span>
-                <div>
-                  <div className={`font-bold text-lg ${correct ? 'text-green-400' : 'text-red-400'}`}>
-                    {correct ? 'You spotted it!' : scenario.isATrap ? 'You got trapped!' : 'That was actually a real setup!'}
-                  </div>
-                  {xpGained > 0 && <div className="text-sm text-[#00ff88] font-mono font-bold">+{xpGained} XP {streak >= 3 ? `🔥 ${streak} streak!` : ''}</div>}
-                </div>
-              </div>
-              <p className="text-gray-300 text-sm leading-relaxed border-t border-white/10 pt-3">
-                {scenario.trapExplanation}
-              </p>
-            </div>
-            <ExplainerPanel
-              title={`Concept: ${scenario.ictConcept}`}
-              content="Every trap is engineered to take your money. Smart money needs your stop orders as liquidity. When a setup looks 'obvious,' ask: whose stops are being grabbed? Who benefits from this move?"
-              tip="Rule of thumb: if EVERYONE in the chat agrees on a direction, that's usually where the trap is."
+            <ResultOverlay
+              show={true}
+              correct={correct}
+              xpGained={xpGained}
+              streak={streak}
+              explanation={scenario.trapExplanation}
+              concept={scenario.ictConcept}
+              whatToLookFor={scenario.isATrap ? [
+                'Ask: whose stops get hit if price moves this way?',
+                'Obvious setups at round numbers or swing levels = potential engineered trap',
+                'Breakouts on weak volume = suspicious',
+                'Look for the liquidity pool being targeted BEFORE the move',
+              ] : [
+                'Liquidity sweep (wick) confirms smart money took stops',
+                'Rejection after sweep = institutional entry confirmed',
+                'Confluence of multiple factors = real setup, not a trap',
+              ]}
+              proTip="Before any trade ask: 'If I enter here, where is my stop? Is that stop obvious to everyone? If yes — that stop IS the liquidity being targeted.'"
+              onNext={handleNext}
             />
-            <button
-              onClick={handleNext}
-              className="w-full mt-4 py-3 bg-[#00ff88] text-black font-bold rounded-xl hover:bg-[#00e87a] transition-colors"
-            >
-              Next Scenario →
-            </button>
           </motion.div>
         )}
       </AnimatePresence>

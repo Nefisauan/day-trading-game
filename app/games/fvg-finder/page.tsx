@@ -289,6 +289,18 @@ export default function FVGFinderPage() {
           xpGained={xpGained}
           streak={streak}
           explanation={scenario.explanation}
+          concept={scenario.hasFVG ? `${scenario.fvgType === 'bullish' ? '📈 Bullish' : '📉 Bearish'} FVG` : 'No FVG'}
+          whatToLookFor={scenario.hasFVG ? [
+            'Check: does C1 high overlap with C3 low? If not → Bullish FVG',
+            'Check: does C1 low overlap with C3 high? If not → Bearish FVG',
+            `FVG zone: ${scenario.fvgZone ?? 'between imbalanced candles'}`,
+            'Price is drawn back to fill FVGs — mark them and set alerts',
+          ] : [
+            'C1 high overlaps with C3 low = no gap, balanced price action',
+            'All three candles share a common price range = fair value established',
+            'Only count an FVG if there is a true gap with zero overlap',
+          ]}
+          proTip="Mark every FVG on your chart when it forms. They act as magnets. Price almost always returns to at least the 50% (CE) of the gap before continuing."
           onNext={handleNext}
         />
       )}

@@ -1,5 +1,12 @@
 export type TradeAction = 'long' | 'short' | 'pass';
 
+export interface TradePlan {
+  entry: string;
+  stopLoss: string;
+  target: string;
+  rr: string;
+}
+
 export interface ChartScenario {
   id: string;
   seed: number;
@@ -12,10 +19,15 @@ export interface ChartScenario {
   difficulty: 'easy' | 'medium' | 'hard';
   phases: Array<{ bars: number; trend: number; volatility?: number }>;
   startPrice: number;
-  decisionBar: number; // index where the vertical line appears
-  result: 'up' | 'down'; // what happens after decision point
-  resultBars: number; // how many bars to show after
-  resultChange: number; // approximate price change after
+  decisionBar: number;
+  result: 'up' | 'down';
+  resultBars: number;
+  resultChange: number;
+  tradePlan?: TradePlan;
+  whatToLookFor?: string[];
+  proTip?: string;
+  // What the wrong players did
+  wrongThinking?: string;
 }
 
 export const CHART_SCENARIOS: ChartScenario[] = [
@@ -26,9 +38,23 @@ export const CHART_SCENARIOS: ChartScenario[] = [
     instrument: 'NQ',
     timeframe: '5m',
     correct: 'long',
-    explanation: 'Price swept the sell-side liquidity (SSL) below the swing low, creating a wick that grabbed stops. The displacement back into the bullish order block (last bearish candle before the up move) is the entry. This is a classic ICT model: SSL sweep → OB mitigation → move to BSL.',
-    concept: 'ICT Order Block + Liquidity Sweep',
+    explanation: 'Price swept the sell-side liquidity (equal lows) with a sharp wick, triggering all the stop-loss orders below. That wick IS the liquidity grab. The displacement back into the bullish order block confirms smart money absorbed those sell orders and is now running long. The OB is the last bearish candle before the impulse — institutions placed buy orders there.',
+    concept: 'SSL Sweep → Bullish OB',
     difficulty: 'medium',
+    tradePlan: {
+      entry: 'At/above the OB candle close',
+      stopLoss: 'Below the wick low (SSL sweep)',
+      target: 'Previous BSL (equal highs above)',
+      rr: '1 : 3.2',
+    },
+    whatToLookFor: [
+      'Sharp wick below prior swing low = SSL sweep in progress',
+      'Immediate recovery candle after the wick = rejection, not continuation',
+      'The last bearish candle before the impulse = your Order Block',
+      'High-volume displacement candle confirms institutional buying',
+    ],
+    proTip: 'The longer and sharper the wick through SSL, the more liquidity was grabbed. A slow drift below is less reliable than a spike-and-reverse.',
+    wrongThinking: 'Most traders see the drop and think "breakdown confirmed" — they short the wick. They\'re the liquidity being harvested.',
     phases: [
       { bars: 10, trend: 1, volatility: 12 },
       { bars: 5, trend: -1, volatility: 8 },
@@ -45,13 +71,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs2',
     seed: 77,
-    title: 'Bearish FVG Rejection at Resistance',
+    title: 'Bearish FVG Rejection',
     instrument: 'ES',
     timeframe: '15m',
     correct: 'short',
-    explanation: 'Price rallied into a bearish Fair Value Gap left from the previous drop. The FVG acts as a magnet drawing price back up — but it\'s also a supply zone. Price entered the FVG and got rejected with a bearish pin bar, showing sellers defending the imbalance. Short with stop above the FVG top.',
-    concept: 'Bearish FVG + Rejection',
+    explanation: 'Price dropped hard earlier, leaving a Fair Value Gap (imbalance) above. FVGs act as price magnets — market needs to return for balanced two-sided trading. After filling the FVG on this retracement, a bearish pin bar formed showing sellers defending the zone. The FVG is now a resistance level with fresh sell orders.',
+    concept: 'Bearish FVG Mitigation → Short',
     difficulty: 'medium',
+    tradePlan: {
+      entry: 'Below the bearish rejection candle low',
+      stopLoss: 'Above the FVG top (invalidation)',
+      target: 'Previous swing low / SSL below',
+      rr: '1 : 2.8',
+    },
+    whatToLookFor: [
+      'Prior bearish displacement left a visible gap (FVG) on the chart',
+      'Price retraced up INTO the FVG zone — this is the fill',
+      'Bearish rejection candle (shooting star or engulfing) inside the FVG',
+      'Entry after confirmation, not on the first touch',
+    ],
+    proTip: 'The most precise entry inside an FVG is at the 50% level (Consequent Encroachment). It gives the tightest stop with the best reward.',
+    wrongThinking: 'Retail sees "bullish recovery" and buys the retracement. They\'re walking into a supply zone full of institutional sell orders.',
     phases: [
       { bars: 8, trend: 1, volatility: 8 },
       { bars: 6, trend: -2, volatility: 12 },
@@ -67,13 +107,21 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs3',
     seed: 113,
-    title: 'The Judas Swing Trap',
+    title: 'The NY Open Judas Swing',
     instrument: 'NQ',
     timeframe: '5m',
     correct: 'pass',
-    explanation: 'This is the first 30 minutes of the NY session. Price is pushing aggressively higher — looks like a breakout. But this is likely the Judas Swing: the false move designed to trap longs before the real move down. Without confirmation of HTF bias and a proper setup, this is a PASS. The "obvious" move is often wrong.',
-    concept: 'Judas Swing / Session Open',
+    explanation: 'This is 9:31 AM ET — the first minute of the NY session. That aggressive push higher is the Judas Swing: a false move engineered to trap longs before the real move. There\'s no confirmed structure, no liquidity sweep, no OB mitigation — just an impulsive candle at a BSL zone. Without proper setup, PASS is the high-IQ play. Patience protects your account.',
+    concept: 'NY Open Judas Swing — PASS',
     difficulty: 'hard',
+    whatToLookFor: [
+      'First 5 minutes of NY open — highest manipulation window of the day',
+      'Push into BSL (prior high) = suspicious, not confirmatory',
+      'No pullback or retest = chasing a potential trap',
+      'Wait for the direction to confirm by 9:45-10:00 AM',
+    ],
+    proTip: 'Rule: Never trade the first 5 minutes of the NY open. Watch the first candle, observe the second, consider the third. Let the Judas swing complete first.',
+    wrongThinking: 'FOMO reaction: "NY opening surge! Get in before it runs away!" This is exactly the psychology smart money exploits.',
     phases: [
       { bars: 6, trend: 0, volatility: 5 },
       { bars: 8, trend: 1.5, volatility: 15 },
@@ -88,13 +136,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs4',
     seed: 200,
-    title: 'Structure Break + Retest Long',
+    title: 'BOS Retest — Trend Continuation',
     instrument: 'ES',
     timeframe: '15m',
     correct: 'long',
-    explanation: 'Price broke above the previous swing high (BOS — Break of Structure), confirming bullish momentum. After the break, price retested the broken level, which now acts as support (support/resistance flip). A bullish engulfing candle at the retest confirms the entry. Classic BOS + retest setup.',
-    concept: 'Break of Structure + Retest',
+    explanation: 'Price broke above the prior swing high (BOS — Break of Structure), confirming bull trend continuation. After the BOS, price pulled back to retest the broken level, which now acts as support (S/R flip). A bullish confirmation candle here is a textbook continuation entry. You\'re entering in the direction of the established trend with clear invalidation.',
+    concept: 'BOS + S/R Flip Retest',
     difficulty: 'easy',
+    tradePlan: {
+      entry: 'On bullish candle close above the BOS level',
+      stopLoss: 'Below the retest low (structure invalidation)',
+      target: 'Next swing high / BSL cluster above',
+      rr: '1 : 3.0',
+    },
+    whatToLookFor: [
+      'Clean BOS above prior swing high with strong candle',
+      'Pullback to the broken level — it\'s now support (polarity flip)',
+      'Reduced momentum on the pullback (smaller candles, lower volume)',
+      'Bullish candle forming at the support level = entry trigger',
+    ],
+    proTip: 'The BOS retest is one of the cleanest setups. Entry is precise (at the broken level), stop is tight (below it), and the trend is your friend.',
+    wrongThinking: 'Retail sells the pullback thinking "failed breakout." They\'re providing the fuel for the continuation move.',
     phases: [
       { bars: 12, trend: 0.3, volatility: 6 },
       { bars: 5, trend: 2, volatility: 10 },
@@ -110,13 +172,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs5',
     seed: 333,
-    title: 'Equal Highs Liquidity Grab',
+    title: 'Equal Highs BSL Sweep + Reversal',
     instrument: 'NQ',
     timeframe: '5m',
     correct: 'short',
-    explanation: 'Price formed two nearly equal highs — a textbook Buy-Side Liquidity (BSL) pool. Price swept above both highs with a wick (grabbing buy stops and triggering breakout buyers), then immediately reversed with a bearish displacement. This is the "stop hunt" reversal. Short on the bearish rejection after the sweep.',
-    concept: 'BSL Sweep + Reversal',
+    explanation: 'Two equal highs created a massive BSL pool above (buy-stop orders from breakout traders + stop losses from shorts). Price spiked above BOTH highs with a wick — sweeping all that liquidity — then immediately formed a bearish engulfing. This is the classic engineered liquidity sweep reversal. Short on the close of the engulfing, stop above the wick.',
+    concept: 'BSL Sweep (Equal Highs) → Short',
     difficulty: 'medium',
+    tradePlan: {
+      entry: 'Below the bearish engulfing candle close',
+      stopLoss: 'Above the wick high (above swept BSL)',
+      target: 'Equal lows (SSL) below the range',
+      rr: '1 : 4.1',
+    },
+    whatToLookFor: [
+      'Two or more touches at the same high = BSL accumulating above',
+      'Spike wick above the highs = BSL sweep in progress',
+      'Immediate bearish candle after wick = reversal confirmation',
+      'The more equal the highs, the more stops were clustered — stronger the setup',
+    ],
+    proTip: 'Equal highs are a flashing neon sign pointing at BSL. Every retail trader sees it as "strong resistance to break." Smart money sees it as a target to sweep.',
+    wrongThinking: '"Third time\'s the charm — buy the breakout above the double top." This is the exact trap being set.',
     phases: [
       { bars: 10, trend: 0.5, volatility: 8 },
       { bars: 4, trend: 0.3, volatility: 5 },
@@ -133,13 +209,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs6',
     seed: 450,
-    title: 'Morning Star at Demand Zone',
+    title: 'Morning Star at Daily Demand',
     instrument: 'ES',
     timeframe: '15m',
     correct: 'long',
-    explanation: 'After a trending move down, price found a daily demand zone and printed a Morning Star reversal pattern. The three-candle combo (large bearish → small indecision → large bullish) shows the transition of power from bears to bulls. Combined with the demand zone, this is a high-probability long.',
-    concept: 'Morning Star + Demand Zone',
+    explanation: 'After a sustained drop into a daily demand zone, the Morning Star reversal pattern formed: large bearish candle (seller exhaustion) → small doji (indecision) → large bullish candle (buyer takeover). This 3-candle sequence at a HTF demand zone represents genuine institutional buying. The HTF context + the reversal pattern = high probability long.',
+    concept: 'Morning Star + HTF Demand Zone',
     difficulty: 'easy',
+    tradePlan: {
+      entry: 'On close of the third (bullish) candle',
+      stopLoss: 'Below the demand zone low',
+      target: 'Previous swing high / supply zone above',
+      rr: '1 : 3.5',
+    },
+    whatToLookFor: [
+      'Prior strong bearish move into a known demand/support zone',
+      'Large bearish candle → tiny body/doji (transition) → large bullish close',
+      'The third candle should close above the midpoint of the first candle',
+      'Confluence: daily or HTF demand zone aligns with pattern location',
+    ],
+    proTip: 'The Morning Star at a HTF demand zone is one of ICT\'s "high probability reversal" setups. The HTF context is what gives it edge — not the pattern alone.',
+    wrongThinking: '"The trend is down, keep shorting into support." Ignoring the HTF demand context leads to shorting into institutional buying.',
     phases: [
       { bars: 12, trend: -1, volatility: 10 },
       { bars: 3, trend: -0.2, volatility: 4 },
@@ -153,13 +243,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs7',
     seed: 555,
-    title: 'Displacement + FVG Entry',
+    title: 'Displacement → FVG Entry',
     instrument: 'NQ',
     timeframe: '5m',
     correct: 'long',
-    explanation: 'A powerful 3-candle bullish displacement created a Fair Value Gap (FVG) — the high of candle 1 doesn\'t overlap with the low of candle 3. Price retraced into the FVG, which acts as a magnet and support. This is the core ICT model: Displacement → FVG → Mitigation → Continue. Enter at the FVG.',
-    concept: 'FVG Mitigation Entry',
+    explanation: 'The 3-candle bullish displacement left a clear Fair Value Gap (C1 high doesn\'t touch C3 low). Price has now retraced into that FVG zone — this is the mitigation. This IS the ICT model: Displacement creates FVG → FVG acts as institutional support → Entry on retrace. The FVG holds until filled; once in it, watch for a bullish reaction.',
+    concept: 'Bullish Displacement → FVG Mitigation',
     difficulty: 'medium',
+    tradePlan: {
+      entry: 'At FVG 50% (Consequent Encroachment)',
+      stopLoss: 'Below FVG low (full invalidation)',
+      target: 'Above displacement high (continuation)',
+      rr: '1 : 4.0',
+    },
+    whatToLookFor: [
+      '3 strong consecutive bullish candles = displacement',
+      'Gap between C1 high and C3 low = FVG created',
+      'Price retracing back into the gap zone = mitigation underway',
+      'Entry at the 50% of the FVG for tightest stop',
+    ],
+    proTip: 'The ICT model sequence: Liquidity sweep → Displacement → FVG → Mitigation → Continuation. If you see displacement, mark the FVG immediately and set alerts.',
+    wrongThinking: '"Looks extended, must be due for a deeper pullback." Taking profits or shorting the displacement misses the actual setup.',
     phases: [
       { bars: 8, trend: 0.3, volatility: 7 },
       { bars: 3, trend: 3, volatility: 18 },
@@ -174,13 +278,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs8',
     seed: 666,
-    title: 'London Open Reversal',
+    title: 'London Open — PDH Rejection',
     instrument: 'NQ',
     timeframe: '5m',
     correct: 'short',
-    explanation: 'It\'s the London open (2 AM EST). Price gapped up overnight and hit the prior day\'s high — a key BSL zone. The first London candles show rejection at this level with a bearish engulfing. London frequently reverses the overnight move. This is a London open short at BSL.',
-    concept: 'London Killzone + PDH Reversal',
+    explanation: 'London open (2 AM EST). Price gapped up overnight and tagged the Previous Day High — a key BSL zone. At the London open, smart money frequently sweeps one directional extreme before establishing the true London move. The bearish engulfing at PDH + London timing = high-conviction short. This is the London Killzone short setup.',
+    concept: 'London Killzone + PDH BSL Rejection',
     difficulty: 'hard',
+    tradePlan: {
+      entry: 'Below the engulfing candle low',
+      stopLoss: 'Above PDH + a few ticks buffer',
+      target: 'Previous Day Low (PDL) / Asia range low',
+      rr: '1 : 2.5',
+    },
+    whatToLookFor: [
+      'Time: 2:00-5:00 AM EST = London Killzone',
+      'Price at PDH = BSL has been swept',
+      'Bearish rejection candle at PDH = confirmation of reversal intent',
+      'London often establishes the AM narrative — this is the start of a down day',
+    ],
+    proTip: 'PDH is always a BSL target for the London open. If price hits PDH in the first 30 min of London AND rejects, it\'s one of the highest-probability shorts of the day.',
+    wrongThinking: '"Overnight gap up, bullish overnight, buy the London continuation." Overnight gaps INTO BSL are traps, not signals.',
     phases: [
       { bars: 6, trend: 0, volatility: 4 },
       { bars: 8, trend: 1.2, volatility: 9 },
@@ -195,13 +313,21 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs9',
     seed: 777,
-    title: 'Obvious Breakdown — Stay Out',
+    title: 'Obvious Short — But SSL Trap',
     instrument: 'ES',
     timeframe: '15m',
     correct: 'pass',
-    explanation: 'Price is in free-fall, breaking every support level. It looks like an obvious short. But notice: there\'s a massive SSL pool just below (swing lows from 3 sessions ago). Price is likely going to sweep that liquidity, create a violent short squeeze reversal, and trap late shorts. The obvious trade is often the wrong one. PASS.',
-    concept: 'Liquidity Awareness / No Trade',
+    explanation: 'Price is in free-fall and everyone wants to short. But notice: there\'s a major SSL pool just below from 3 prior sessions of equal lows. If you short here, YOU become the liquidity. Price will very likely sweep the SSL, trigger a violent short squeeze, reverse, and stop out every late short. The obvious trade is the wrong trade. PASS and wait for the sweep.',
+    concept: 'SSL Trap Awareness — No Trade',
     difficulty: 'hard',
+    whatToLookFor: [
+      'Multiple prior sessions touching the same low = massive SSL accumulation below',
+      'Current downmove heading straight toward that SSL = engineered sweep incoming',
+      'Shorting here means your stop becomes the fuel for the reversal',
+      'Correct play: let the sweep happen, THEN look for longs on the bounce',
+    ],
+    proTip: 'Ask before every trade: "If I enter here, whose stop am I? And who profits from stopping me out?" If the answer is uncomfortable, don\'t trade.',
+    wrongThinking: '"Momentum is down, triple support broken, textbook short." Three sessions of equal lows is not support — it\'s a liquidity target.',
     phases: [
       { bars: 15, trend: -2, volatility: 14 },
     ],
@@ -214,13 +340,27 @@ export const CHART_SCENARIOS: ChartScenario[] = [
   {
     id: 'cs10',
     seed: 888,
-    title: 'CHoCH Signal — Trend Shift',
+    title: 'CHoCH + Higher Low Entry',
     instrument: 'NQ',
     timeframe: '15m',
     correct: 'long',
-    explanation: 'Price was in a downtrend (LH, LL pattern). Then it printed a Change of Character (CHoCH) — broke above the last significant swing high. This is the FIRST signal that the trend may be shifting. After the CHoCH, price pulled back to form a Higher Low (HL). The HL retest is the entry for the new potential uptrend.',
-    concept: 'CHoCH + Higher Low Entry',
+    explanation: 'The downtrend printed its first CHoCH (Change of Character) — breaking above the last significant LH. Then price pulled back and formed a Higher Low (HL), confirming the new bullish structure is holding. HL = buyers defending at higher prices. The CHoCH + HL formation is the earliest high-confidence entry into a new uptrend. Don\'t wait for obvious — get in while it\'s still forming.',
+    concept: 'CHoCH → Higher Low Entry',
     difficulty: 'hard',
+    tradePlan: {
+      entry: 'On bullish rejection at the Higher Low',
+      stopLoss: 'Below the Higher Low (structure invalidation)',
+      target: 'Equal highs above (BSL target)',
+      rr: '1 : 3.8',
+    },
+    whatToLookFor: [
+      'Prior downtrend confirmed (LH, LL pattern)',
+      'CHoCH: first break above a significant Lower High',
+      'Pullback that holds ABOVE the prior swing low = Higher Low forming',
+      'Bullish candle rejecting the HL zone = entry trigger',
+    ],
+    proTip: 'The CHoCH + HL entry is early. It feels wrong because the prior trend was down. That discomfort is the edge — most traders won\'t buy here.',
+    wrongThinking: '"Trend is still down until proven otherwise." Waiting for "obvious confirmation" means entering 80 points later at the next breakout.',
     phases: [
       { bars: 10, trend: -1, volatility: 10 },
       { bars: 3, trend: 2, volatility: 12 },

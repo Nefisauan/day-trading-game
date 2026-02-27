@@ -236,6 +236,25 @@ export default function StructureQuizPage() {
           xpGained={xpGained}
           streak={streak}
           explanation={q.explanation}
+          concept={q.concept === 'CHoCH' ? 'Change of Character' : q.concept === 'BOS' ? 'Break of Structure' : 'Market Structure'}
+          whatToLookFor={q.concept === 'CHoCH' ? [
+            'CHoCH = first break AGAINST the prevailing trend',
+            'In downtrend: first break ABOVE a Lower High = CHoCH',
+            'In uptrend: first break BELOW a Higher Low = CHoCH',
+            'CHoCH signals potential reversal — not confirmation yet',
+          ] : q.concept === 'BOS' ? [
+            'BOS = break IN the direction of the trend',
+            'Uptrend: each new HH breaking above the prior HH = BOS',
+            'Downtrend: each new LL breaking below the prior LL = BOS',
+            'BOS confirms trend continuation — look for entries on the next pullback',
+          ] : [
+            'Uptrend = Higher Highs (HH) + Higher Lows (HL)',
+            'Downtrend = Lower Highs (LH) + Lower Lows (LL)',
+            'HTF structure always overrides LTF structure for bias',
+          ]}
+          proTip={q.concept === 'CHoCH'
+            ? 'CHoCH alone doesn\'t confirm reversal. Wait for the first Higher Low (uptrend) or Lower High (downtrend) to form after CHoCH before entering.'
+            : 'After a BOS, the pullback to the broken level is your entry. The broken resistance becomes support (and vice versa) — this is the polarity flip.'}
           onNext={handleNext}
         />
       )}
